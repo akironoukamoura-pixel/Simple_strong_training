@@ -21,6 +21,7 @@ jobs:
         run: |
           mkdir www assets
           cp index.html style.css ./*.js www/
+          cp -r fonts www/fonts
           cp icon-only.png icon-foreground.png icon-background.png assets/
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
