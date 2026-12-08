@@ -49,7 +49,7 @@ function setTheme(v) {                                                   // somb
   if (v) { S.th = v; save(); }
   document.documentElement.dataset.t = S.th || 'dark';
   const m = document.querySelector('meta[name=theme-color]');
-  if (m) m.content = (S.th === 'light' || (S.th === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme:light)').matches)) ? '#eceae6' : '#0d0b0a';
+  if (m) m.content = (S.th === 'light' || (S.th === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme:light)').matches)) ? '#e5ede8' : '#08130e';
   if (v) draw();
 }
 function pulse() { const d = document.createElement('div'); d.className = 'pulse'; document.body.appendChild(d); setTimeout(() => d.remove(), 650); try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} }
@@ -156,7 +156,7 @@ function exos() {
   const ks = Object.keys(INFO).filter(k => k !== 'gaine2' && (XF === 'all' || (XF === 'el' ? INFO[k].el : INFO[k].g === XF)));
   return `<header><h1>Exercices</h1><small>${ks.length} exercices</small></header>
     <p class="tip">Touche un exercice : explication, conseils et façons de le rendre plus difficile.</p>
-    <div class="seg">${Object.keys(GR).map(k => `<button class="${XF === k ? 'on' : ''}" onclick="XF='${k}';draw()">${GR[k]}</button>`).join('')}</div>
+    <div class="seg sc">${Object.keys(GR).map(k => `<button class="${XF === k ? 'on' : ''}" onclick="XF='${k}';draw()">${GR[k]}</button>`).join('')}</div>
     <ul class="xl">${ks.map(k => { const e = E[k]; return `<li onclick="XI='${k}';go('exo')"><div class="th">${svg(e.p)}</div><b>${e.n}<small>${INFO[k].m}</small></b><span class="ch">›</span></li>`; }).join('')}</ul>`;
 }
 function exo() {
@@ -189,7 +189,7 @@ const setRS = k => { RS = k; draw(); $('#app').scrollTop = 0; };
 const setMS = k => { MS = k; draw(); $('#app').scrollTop = 0; };
 function rec() {
   return `<header><h1>Récup</h1><small>avant · après · calme</small></header>
-    ${seg(RS, [['routine', 'Échauffement'], ['flex', 'Étirements'], ['resp', 'Respirer'], ['tank', 'Tank']], 'setRS')}
+    ${seg(RS, [['routine', 'Routine'], ['flex', 'Étirements'], ['resp', 'Respirer'], ['tank', 'Tank']], 'setRS')}
     ${({ routine, flex, resp, tank })[RS]()}`;
 }
 function me() {
@@ -323,22 +323,14 @@ const rtSec = (i, d) => { const it = RT().items[i]; it.sec = Math.max(5, it.sec 
 const rtDel = i => { RT().items.splice(i, 1); save(); draw(); };
 const rtAdd = (g, i) => { RT().items.push(mkItem(g, i)); save(); toast('➕ ' + CATS[g][i][1]); draw(); };
 const rtGap = d => { const R = RT(); R.gap = Math.min(30, Math.max(0, R.gap + d * 5)); save(); draw(); };
+const rtItems = k => TPL[k][1].map(([g, i]) => mkItem(g, i));
+const rtLen = k => { const it = rtItems(k); return Math.round(rtTime({ items:it, gap:5 }) / 60); };
 function routine() {
-  const R = RT();
-  return `<h3 style="margin-top:8px">Échauffement guidé</h3>${progCard('warm')}
-    <h3>Ma routine</h3><p class="tip" style="margin-top:0">Compose ton échauffement : ajoute, retire, réordonne et règle la durée de chaque mouvement.</p>
-    <div class="chips">${Object.keys(TPL).map(k => `<button class="chip" onclick="rtTpl('${k}')">${TPL[k][0]}</button>`).join('')}</div>
-    <section class="card" style="margin-top:14px">${R.items.length ? `<ul class="rt">${R.items.map((it, i) => `<li><b>${it.ic} ${it.n}</b><small>${it.two ? '2 côtés · ' : ''}${it.sec} s</small>
-      <div class="ns"><button onclick="rtMv(${i},-1)">▲</button><button onclick="rtMv(${i},1)">▼</button><button onclick="rtSec(${i},-5)">−</button><button onclick="rtSec(${i},5)">+</button><button onclick="rtDel(${i})">✕</button></div></li>`).join('')}</ul>` : '<p class="tip">Routine vide : ajoute un mouvement ci-dessous.</p>'}</section>
-    <details class="more" ${RTO ? 'open' : ''} ontoggle="RTO=this.open"><summary>➕ Ajouter un mouvement</summary>${Object.keys(CATS).map(g => `<h3>${g}</h3><div class="chips">${CATS[g].map((x, i) => `<button class="chip" onclick="rtAdd('${g}',${i})">${x[0]} ${x[1]}</button>`).join('')}</div>`).join('')}</details>
-    <section class="card" style="margin-top:14px"><div class="nr" style="border:0"><span>⏳ Pause entre mouvements</span><div class="ns"><button onclick="rtGap(-1)">−</button><b>${R.gap} s</b><button onclick="rtGap(1)">+</button></div></div></section>
-    <p class="tip" style="text-align:center">${R.items.length} mouvements · ≈ ${fmt(rtTime(R))}</p>
-    <button class="big" onclick="rtGo()">▶ Lancer la routine</button>`;
+  const txt = { express:'Réveil rapide : épaules, hanches, poignets.', boxeur:'Mobilité complète + corde pour partir en garde.', complet:'Tout le corps, plus cardio pour monter en température.' };
+  return `<p class="tip" style="margin-top:0">Un toucher et c'est parti. Chrono guidé, avec pause.</p>
+    ${Object.keys(TPL).map(k => `<button class="qr" onclick="rtQuick('${k}')"><div class="h"><h3>${TPL[k][0]}</h3><span class="t">${rtLen(k)} min</span></div><p>${txt[k]}</p><span class="go">Lancer</span></button>`).join('')}`;
 }
-function rtGo() {
-  const R = RT(); if (!R.items.length) return toast('Ajoute d\'abord un mouvement');
-  runStart('Ma routine', stepsFrom(R.items, R.gap), 'routine', () => toast('🔥 Routine terminée, bon entraînement !'));
-}
+function rtQuick(k) { runStart(TPL[k][0].replace(/^\S+\s/, ''), stepsFrom(rtItems(k), 5), 'routine', () => toast('🔥 Routine terminée, bon entraînement !')); }
 
 /* ================= PROGRAMME ADRIEN + NUTRITION =================
    Données dans programme-adrien.js. Si ce fichier manque, le reste de l'appli fonctionne quand même. */
@@ -376,13 +368,11 @@ const paDeload = w => w > 0 && w % (PROG_ADRIEN.allegeeTous || 7) === 0;
 function paSets(base, w = paWeek()) {
   const P = PROG_ADRIEN;
   if (paDeload(w)) return Math.max(1, Math.ceil(base / 2));
-  if (w > 0 && w <= (P.adaptSemaines || 2)) return Math.min(base, P.adaptSeries || 2);
   return base;
 }
 function paBanner(w, short) {
   const P = PROG_ADRIEN;
   if (paDeload(w)) return `<div class="banner">🟡 <b>Semaine ${w} : allégée.</b> Séries divisées par 2 pour récupérer. Ensuite, retour aux séries normales.</div>`;
-  if (w > 0 && w <= (P.adaptSemaines || 2)) return `<div class="banner">🌱 <b>Semaine ${w} : adaptation.</b> ${P.adaptSeries || 2} séries par exercice. Apprends les gestes et garde de la marge.</div>`;
   if (short || !w) return '';
   return `<div class="banner">💪 <b>Semaine ${w}.</b> Séries normales. Prochaine semaine allégée : semaine ${Math.floor(w / (P.allegeeTous || 7)) * (P.allegeeTous || 7) + (P.allegeeTous || 7)}.</div>`;
 }
@@ -661,7 +651,7 @@ function home() {
     + `<h3>Cette semaine</h3><div class="bars">${Array.from({ length:st.T }, (_, i) => `<i class="${i < st.week ? 'on' : ''}"></i>`).join('')}</div>
       <div class="stat"><div><b>${st.week}/${st.T}</b><small>séances faites</small></div><div><b>${st.cur}</b><small>semaine${st.cur > 1 ? 's' : ''} de suite</small></div></div>
       <p class="tip" style="margin-top:0">${mess}</p>${paWeekStrip()}
-    <div class="sec">${mealsCard()}</div><div class="sec">${weightQuick().replace('<h3>', '<h3 style="margin-top:12px">')}</div>
+    <div class="sec">${weightQuick().replace('<h3>', '<h3 style="margin-top:12px">')}</div>
     <details class="more"><summary>Faire une autre séance</summary><div class="chips" style="margin-top:8px">${['A', 'B', 'C'].map(k => `<button class="chip" onclick="paStart('${k}')">${P.seances[k].nom.split(' – ')[0]}</button>`).join('')}</div></details>
     <p class="tip">📌 ${P.note}</p>
     ${dock ? `<div class="dock">${dock}</div>` : ''}`;
@@ -739,8 +729,6 @@ function nutri() {
   }
   return `<section class="card"><small>Cible par jour</small><p style="margin:2px 0 0"><b>${N.cible}</b></p></section>
     ${(N.prepJours || []).includes(dow) ? `<div class="banner">🍳 <b>Jour de préparation :</b> cuis tes repas pour les prochains jours.</div>` : ''}
-    <section class="card"><div class="row" style="margin:0 0 6px"><h3 style="margin:0">✅ Mes repas du jour</h3><b style="color:var(--ac)">${nm}/${nb}</b></div>
-      <ul class="mk">${Array.from({ length:nb }, (_, i) => `<li class="${meals[i] ? 'on' : ''}" onclick="nuMeal(${i})"><i>${meals[i] ? '✓' : ''}</i>Repas ${i + 1}</li>`).join('')}</ul></section>
     <section class="card tank"><small>${dim ? 'Dimanche (repos) : riz allégé' : 'Chaque repas'} · cru → cuit</small>
       <ul><li><b>🥩 ${R.boeuf.n}</b><span>${R.boeuf.cru} g → ≈ ${R.boeuf.cuit} g</span></li>
       <li><b>🍚 ${R.riz.n}${A.riceAdj ? ` <small>(${A.riceAdj > 0 ? '+' : ''}${A.riceAdj} g)</small>` : ''}</b><span>${rice} g → ≈ ${cuit(rice, R.riz)} g</span></li>
@@ -827,10 +815,10 @@ function chart(pts, o = {}) {
   const pad = (dmax - dmin) * .12, lo = dmin - pad, hi = dmax + pad;
   const X = i => L + i * (W - L - R) / (pts.length - 1), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
   const grid = [dmin, (dmin + dmax) / 2, dmax].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line,#26262c)"/><text x="${L - 4}" y="${Y(v) + 3}" text-anchor="end" style="fill:var(--mu,#8e8b86);font-size:9px">${fr1(v)}</text>`).join('');
-  const band = o.band ? `<rect x="${L}" y="${Y(o.band[1])}" width="${W - L - R}" height="${Y(o.band[0]) - Y(o.band[1])}" style="fill:var(--ac,#ff6a1f);opacity:.14"/>` : '';
-  const dots = pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.y)}" r="3.5" style="fill:${p.dl ? '#ffd24a' : 'var(--ac,#ff6a1f)'}"/>${p.t ? `<text x="${X(i)}" y="${H - 20}" text-anchor="middle" style="fill:var(--mu,#8e8b86);font-size:9px">${p.t}</text>` : ''}`).join('');
+  const band = o.band ? `<rect x="${L}" y="${Y(o.band[1])}" width="${W - L - R}" height="${Y(o.band[0]) - Y(o.band[1])}" style="fill:var(--ac,#2f9e6b);opacity:.14"/>` : '';
+  const dots = pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.y)}" r="3.5" style="fill:${p.dl ? '#ffd24a' : 'var(--ac,#2f9e6b)'}"/>${p.t ? `<text x="${X(i)}" y="${H - 20}" text-anchor="middle" style="fill:var(--mu,#8e8b86);font-size:9px">${p.t}</text>` : ''}`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe de progression" style="width:100%;height:auto;display:block">${grid}${band}
-    <polyline points="${pts.map((p, i) => X(i) + ',' + Y(p.y)).join(' ')}" style="fill:none;stroke:var(--ac,#ff6a1f);stroke-width:2.5;stroke-linejoin:round"/>${dots}
+    <polyline points="${pts.map((p, i) => X(i) + ',' + Y(p.y)).join(' ')}" style="fill:none;stroke:var(--ac,#2f9e6b);stroke-width:2.5;stroke-linejoin:round"/>${dots}
     <text x="${L}" y="${H - 5}" style="fill:var(--mu,#8e8b86);font-size:9px">${dfr(pts[0].x)}</text><text x="${W - R}" y="${H - 5}" text-anchor="end" style="fill:var(--mu,#8e8b86);font-size:9px">${dfr(pts[pts.length - 1].x)}</text></svg>`;
 }
 let PGX = null;
@@ -846,7 +834,7 @@ function paProgress() {
   if (!ids.length) return det('pg', '📈 Progression', `<p class="tip">Les courbes apparaissent après ta première séance enregistrée.</p>`);
   if (!ids.includes(PGX)) PGX = A.log[A.log.length - 1].ex[0].id;
   const s = paSeries(PGX), first = s[0], last = s[s.length - 1], gain = Math.round((last.y - first.y) * 10) / 10;
-  return det('pg', '📈 Progression', `<div class="seg" style="margin-bottom:8px">${ids.map(id => `<button class="chip ${id === PGX ? 'on' : ''}" onclick="paPick('${id}')">${paName(id)}</button>`).join('')}</div>
+  return det('pg', '📈 Progression', `<div class="seg sc" style="margin-bottom:8px">${ids.map(id => `<button class="chip ${id === PGX ? 'on' : ''}" onclick="paPick('${id}')">${paName(id)}</button>`).join('')}</div>
     ${s.length > 1 ? `${chart(s)}<p class="tip" style="margin:4px 0">Reps moyennes par série. Lettres : élastique (L léger, M moyen, F fort, TF très fort, D doublé). Point jaune : semaine allégée.</p>
       <p class="tip" style="margin:0">${s.length} séances · meilleure série : ${Math.max(...s.map(v => v.best))} reps · évolution : ${gain > 0 ? '+' : ''}${fr1(gain)} rep</p>`
       : `<p class="tip">Refais cet exercice une fois de plus pour voir la courbe.</p>`}`);
@@ -885,4 +873,4 @@ setTheme();
 if (PAOK && !PA().bd) bdCheck(true);        // trophées déjà acquis avant cette version : enregistrés sans notification
 if (PAOK && PA().draft && PA().draft.t0 === undefined) PA().draft.t0 = Date.now();
 draw();
-{ const sp = $('#splash'); if (sp) { sp.querySelector('.sun').outerHTML = SUN(16, 46, 34).replace('class="sun s"', 'class="sun"').replace('</svg>', '<circle r="30" fill="#ff6a1f"/></svg>'); setTimeout(() => sp.remove(), 1800); } }
+{ const sp = $('#splash'); if (sp) { sp.querySelector('.sun').outerHTML = SUN(16, 46, 34).replace('class="sun s"', 'class="sun"').replace('</svg>', '<circle r="30" fill="#2f9e6b"/></svg>'); setTimeout(() => sp.remove(), 1800); } }
