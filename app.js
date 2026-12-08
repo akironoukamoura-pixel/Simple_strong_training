@@ -174,7 +174,7 @@ function exo() {
 
 /* ================= NAVIGATION : 4 onglets =================
    Aujourd'hui · Exercices · Récup (routine, étirements, respirer, tank) · Moi (programme, nutrition, progrès, réglages) */
-let lastView = '', view = 'home', RS = 'routine', MS = 'pg', tm = null, RUN = null, RTO = false;
+let lastView = '', view = 'home', RS = 'tank', MS = 'pg', tm = null, RUN = null, RTO = false;
 const stop = () => clearInterval(tm);
 const ALIAS = { prog:['home'], tank:['rec','tank'], routine:['rec','routine'], flex:['rec','flex'], resp:['rec','resp'],
   nutri:['me','nutri'], pg:['me','pg'], plan:['me','plan'], set:['me','set'] };
@@ -189,7 +189,7 @@ const setRS = k => { RS = k; draw(); $('#app').scrollTop = 0; };
 const setMS = k => { MS = k; draw(); $('#app').scrollTop = 0; };
 function rec() {
   return `<header><h1>Récup</h1><small>avant · après · calme</small></header>
-    ${seg(RS, [['routine', 'Routine'], ['flex', 'Étirements'], ['resp', 'Respirer'], ['tank', 'Tank']], 'setRS')}
+    ${seg(RS, [['tank', 'Tank'], ['routine', 'Routine'], ['flex', 'Étirements'], ['resp', 'Respirer']], 'setRS')}
     ${({ routine, flex, resp, tank })[RS]()}`;
 }
 function me() {
@@ -279,15 +279,20 @@ const tkAct = m => { S.tank.m = m; save(); draw(); };
 function tkSave() { const T = S.tank; S.saved.push({ ...T, name:`${TANKS[T.m][0]} ${T.w}/${T.rr} ×${T.n}` }); save(); toast('💾 Programme enregistré'); draw(); }
 const tkLoad = i => { Object.assign(S.tank, S.saved[i]); save(); draw(); };
 const tkDel = i => { S.saved.splice(i, 1); save(); draw(); };
+const mmss = s => Math.floor(s / 60) + ':' + pad(s % 60);
+const tkTotal = T => T.pre + T.n * T.w + Math.max(0, T.n - 1) * T.rr;
+const tkWeek = () => { const m = monOf(todayS()); return Object.keys(S.pd).filter(k => /^\d{4}-\d\d-\d\dtank$/.test(k) && monOf(k.slice(0, 10)) === m).reduce((s, k) => s + (+S.pd[k] || 1), 0); };
+const tkRun = k => { Object.assign(S.tank, PRE[k][1]); save(); tankGo(); };
+const tkLine = T => `${TANKS[T.m][0]} · ${T.w} s d'effort / ${T.rr} s de repos × ${T.n}`;
 function tank() {
-  const T = S.tank, tot = T.pre + T.n * T.w + Math.max(0, T.n - 1) * T.rr;
-  return `<p class="tip">Programme ton effort, ton repos et tes rounds. Tout est mémorisé.</p>
-    <h3 style="margin-top:8px">Préréglages</h3><div class="chips">${Object.keys(PRE).map(k => `<button class="chip" onclick="tkPre('${k}')">${PRE[k][0]}</button>`).join('')}</div>
+  const T = S.tank, wk = tkWeek(), all = Object.keys(S.pd).filter(k => /tank$/.test(k)).reduce((s, k) => s + (+S.pd[k] || 1), 0);
+  return `<div class="stat" style="margin-top:0"><div><b>${wk}</b><small>tank${wk > 1 ? 's' : ''} cette semaine</small></div><div><b>${all}</b><small>au total</small></div></div>
+    <button class="qr" onclick="tankGo()"><div class="h"><h3>⚡ Mon tank</h3><span class="t">${mmss(tkTotal(T))}</span></div><p>${tkLine(T)}</p><span class="go">Lancer</span></button>
+    <h3>Autres formats</h3>
+    <div class="pgrid">${Object.keys(PRE).map(k => { const p = PRE[k][1], t = p.w * p.n + p.rr * (p.n - 1); return `<button onclick="tkRun('${k}')"><b>${PRE[k][0]}</b><small>${mmss(t)} · ${TANKS[T.m][0]}</small></button>`; }).join('')}</div>
     <h3>Activité</h3><div class="chips">${Object.keys(TANKS).map(k => `<button class="chip ${T.m === k ? 'on' : ''}" onclick="tkAct('${k}')">${TANKS[k][0]}</button>`).join('')}</div>
-    <section class="card" style="margin-top:14px">${ns('w','⚡ Effort')}${ns('rr','😮‍💨 Repos')}${ns('n','🔁 Rounds')}${ns('pre','⏱️ Préparation')}</section>
-    <p class="tip" style="text-align:center">Durée totale ≈ ${fmt(tot)}</p>
-    <button class="big" onclick="tankGo()">⚡ Lancer</button>
-    <button class="ghost" onclick="tkSave()">💾 Enregistrer ce programme</button>
+    ${det('tkm', '🎛️ Régler à la main', `${ns('w', '⚡ Effort')}${ns('rr', '😮‍💨 Repos')}${ns('n', '🔁 Rounds')}${ns('pre', '⏱️ Préparation')}
+      <p class="tip" style="text-align:center">Durée totale ≈ ${fmt(tkTotal(T))}</p><button class="ghost" onclick="tkSave()">💾 Enregistrer ce programme</button>`)}
     ${S.saved.length ? `<h3>Mes programmes</h3><section class="card">${S.saved.map((s, i) => `<div class="nr"><span>${s.name}</span><div class="ns"><button onclick="tkLoad(${i})">▸</button><button onclick="tkDel(${i})">✕</button></div></div>`).join('')}</section>` : ''}`;
 }
 function tankGo() {
@@ -297,7 +302,7 @@ function tankGo() {
     st.push({ ic:'⚡', n:m[0], sec:T.w, tip:T.m === 'boxe' ? '🥊 ' + COMBOS[i % COMBOS.length] : m[1], kind:'work', cnt:`Round ${i + 1}/${T.n}` });
     if (T.rr && i < T.n - 1) st.push({ ic:'😮‍💨', n:'Récupère', sec:T.rr, tip:'Respire profondément, secoue les bras.', kind:'rest', cnt:`Prochain : round ${i + 2}/${T.n}` });
   }
-  runStart('Réservoir', st, 'tank', () => { S.pd[todayS() + 'tank'] = 1; save(); toast('🏆 ' + BRAVO[Math.floor(Math.random() * BRAVO.length)]); bdCheck(); });
+  runStart('Réservoir', st, 'tank', () => { S.pd[todayS() + 'tank'] = (S.pd[todayS() + 'tank'] || 0) + 1; save(); toast('🏆 ' + BRAVO[Math.floor(Math.random() * BRAVO.length)]); bdCheck(); });
 }
 
 /* ================= ROUTINE AVANT L'ENTRAÎNEMENT (programmable) ================= */
@@ -646,7 +651,8 @@ function home() {
     dock = `<button class="${fait ? 'ghost' : 'big'}" onclick="paStart('${type}')">${fait ? 'Refaire la séance' : 'Commencer'}</button>`;
   }
   const mess = st.cur ? `🔥 ${st.cur} semaine${st.cur > 1 ? 's' : ''} de suite sans rater une séance` : `Fais tes ${st.T} séances cette semaine pour lancer ta série.`;
-  return hello + (dayDiff(A.start, td) < 0 ? `<div class="banner">⏳ Le programme commence le ${dfr(A.start)}.</div>` : paBanner(w)) + bkNag() + hero
+  const TK = S.tank, tkc = tkWeek(), tankCard = `<button class="qr" onclick="tankGo()" style="margin-top:12px"><div class="h"><h3>⚡ Tank</h3><span class="t">${mmss(tkTotal(TK))}</span></div><p>${tkLine(TK)}${tkc ? ' · ' + tkc + ' cette semaine' : ''}</p><span class="go">Lancer</span></button>`;
+  return hello + (dayDiff(A.start, td) < 0 ? `<div class="banner">⏳ Le programme commence le ${dfr(A.start)}.</div>` : paBanner(w)) + bkNag() + hero + tankCard
     + (P.seances[type] && !D ? det('hx', 'Voir les exercices du jour', paCard(type)) : '')
     + `<h3>Cette semaine</h3><div class="bars">${Array.from({ length:st.T }, (_, i) => `<i class="${i < st.week ? 'on' : ''}"></i>`).join('')}</div>
       <div class="stat"><div><b>${st.week}/${st.T}</b><small>séances faites</small></div><div><b>${st.cur}</b><small>semaine${st.cur > 1 ? 's' : ''} de suite</small></div></div>
@@ -667,12 +673,25 @@ function plan() {
     ${['A', 'B', 'C'].map(k => `<details class="more card"><summary>${P.seances[k].nom}</summary>${paCard(k)}</details>`).join('')}
     <details class="more"><summary>Règles de progression</summary>${lst(P.regles.join('|'))}</details><p class="tip">📌 ${P.note}</p>`;
 }
+function heat() {
+  const A = PA(), mon = parseD(monOf(todayS())), td = todayS(); mon.setDate(mon.getDate() - 49);
+  const cols = []; for (let w = 0; w < 8; w++) { let c = ''; for (let d = 0; d < 7; d++) { const t = new Date(mon); t.setDate(mon.getDate() + w * 7 + d); const k = ds(t), s = A.log.some(l => l.d === k), tk = !!S.pd[k + 'tank'];
+    c += `<i class="${k > td ? 'f' : s && tk ? 'b' : s ? 's' : tk ? 't' : ''}"></i>`; } cols.push(`<div>${c}</div>`); }
+  return `<div class="heat">${cols.join('')}</div><p class="tip"><span class="lg s"></span> séance &nbsp; <span class="lg t"></span> tank</p>`;
+}
+function recList() {
+  const best = {}; PA().log.forEach(l => l.ex.forEach(v => v.sets.forEach(s => { const b = best[v.id]; if (!b || s.r > b.r || (s.r === b.r && bandIx(s.b) > bandIx(b.b))) best[v.id] = { n:v.n, r:s.r, b:s.b, d:l.d }; })));
+  const L = Object.values(best).sort((x, y) => y.r - x.r);
+  return L.length ? L.map(v => `<div class="rec"><i>▲</i><span style="flex:1">${v.n}</span><b>${v.r} reps${v.b ? ' · ' + v.b : ''}</b></div>`).join('') : '<p class="tip">Fais ta première séance : tes records apparaîtront ici.</p>';
+}
 function pg() {
   if (!PAOK) return `<p class="tip">Le fichier programme-adrien.js est introuvable.</p>`;
   const A = PA(), st = streaks(), B = bdAll(), on = B.filter(b => b.on).length, P = PROG_ADRIEN;
   const hist = A.log.slice(-10).reverse().map(l => `<details class="more"><summary>${dfr(l.d)} · ${(P.seances[l.k] || {}).nom || l.k}${l.dl ? ' (allégée)' : ''}</summary>
     ${l.ex.map(v => `<p><b style="color:var(--tx)">${v.n}</b><br>${v.sets.map(s => s.r + (s.b ? ' (' + s.b + ')' : '')).join(' · ')}</p>`).join('')}</details>`).join('');
   return `<div class="stat"><div><b>${A.log.length}</b><small>séances</small></div><div><b>${st.cur}</b><small>semaine${st.cur > 1 ? 's' : ''} de suite</small></div><div><b>${st.best}</b><small>meilleure série</small></div></div>
+    <h3>Régularité <small>8 semaines</small></h3>${heat()}
+    <h3>Tes records</h3>${recList()}
     <h3>Trophées <small>${on} sur ${B.length}</small></h3>
     <div class="bg">${B.map(b => `<div class="${b.on ? 'on' : 'off'}"><div class="md">${SUN(12, 46, 34)}<span>${b.ic}</span></div><b>${b.n}</b></div>`).join('')}</div>
     <h3>Courbes</h3>${paProgress()}
